@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel Tools — Utilidades de Datos</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M3 9h18M9 21V9" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Excel Tools</div>
+          <div class="brand-subtitle">Suite local de utilidades</div>
+        </div>
+      </div>
+
+      <nav class="nav-section">
+        <div class="nav-label">Herramientas</div>
+        <button class="nav-item active" data-tool="compare-columns">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="18" rx="1.5" />
+            <rect x="14" y="3" width="7" height="18" rx="1.5" />
+          </svg>
+          <span>Comparar Columnas</span>
+        </button>
+
+        <button class="nav-item" data-tool="match-analytes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          <span>Vincular Analitos</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tip-box">
+          <strong>Tip Excel:</strong> Copiá celdas con <kbd>Ctrl+C</kbd> y pegalas directo acá. Al copiar resultados, pegalos en Excel con <kbd>Ctrl+V</kbd>.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- ==================== TOOL 1: COMPARE COLUMNS ==================== -->
+      <section id="tool-compare-columns" class="tool-panel active">
+        <header class="tool-header">
+          <div>
+            <h1>Comparar Columnas</h1>
+            <p class="subtitle">Pegá 2 o más columnas desde Excel y verificá fila por fila si todas las celdas coinciden.</p>
+          </div>
+          <div class="header-actions">
+            <button id="cc-sample-btn" class="btn btn-secondary" type="button">Cargar ejemplo</button>
+            <button id="cc-clear-btn" class="btn btn-ghost" type="button">Limpiar</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <label class="field-label" for="cc-input">Datos pegados desde Excel (separados por tabulación)</label>
+          <textarea
+            id="cc-input"
+            class="excel-textarea"
+            rows="8"
+            placeholder="Seleccioná 2 o más columnas en Excel, presioná Ctrl+C y pegá acá con Ctrl+V..."
+            spellcheck="false"
+          ></textarea>
+
+          <div class="options-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-has-header" checked />
+              <span>Primera fila es encabezado</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-ignore-case" checked />
+              <span>Ignorar mayúsculas</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-ignore-accents" checked />
+              <span>Ignorar acentos</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-trim-spaces" checked />
+              <span>Ignorar espacios extras</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-compare-numbers" checked />
+              <span>Comparar números (1,5 = 1.50)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="cc-ignore-empty" />
+              <span>Ignorar celdas vacías</span>
+            </label>
+          </div>
+
+          <div class="action-bar">
+            <button id="cc-run-btn" class="btn btn-primary" type="button">Comparar filas</button>
+            <span id="cc-error" class="error-text" hidden></span>
+          </div>
+        </div>
+
+        <div id="cc-results" class="results-section" hidden>
+          <div class="stats-row" id="cc-stats"></div>
+
+          <div class="card table-card">
+            <div class="results-toolbar">
+              <div class="filter-pills" id="cc-filters">
+                <button class="pill active" data-filter="all" type="button">Todas</button>
+                <button class="pill" data-filter="mismatch" type="button">Solo difieren</button>
+                <button class="pill" data-filter="match" type="button">Solo coinciden</button>
+              </div>
+
+              <div class="copy-controls">
+                <label class="checkbox-label compact">
+                  <input type="checkbox" id="cc-copy-headers" checked />
+                  <span>Con encabezados</span>
+                </label>
+                <button id="cc-copy-btn" class="btn btn-success" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  Copiar resultados al portapapeles
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="data-table" id="cc-table">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TOOL 2: MATCH ANALYTES ==================== -->
+      <section id="tool-match-analytes" class="tool-panel">
+        <header class="tool-header">
+          <div>
+            <h1>Vincular Analitos</h1>
+            <p class="subtitle">Buscá el equivalente de cada analito en una lista de referencia mediante coincidencia aproximada y ajuste manual.</p>
+          </div>
+          <div class="header-actions">
+            <button id="ma-sample-btn" class="btn btn-secondary" type="button">Cargar ejemplo</button>
+            <button id="ma-clear-btn" class="btn btn-ghost" type="button">Limpiar</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="mode-switch">
+            <button class="mode-btn active" data-mode="separate" type="button">Dos columnas separadas</button>
+            <button class="mode-btn" data-mode="combined" type="button">Dos columnas pegadas juntas (A y B)</button>
+          </div>
+
+          <div id="ma-separate-inputs" class="two-col-inputs">
+            <div>
+              <label class="field-label" for="ma-source">Columna 1: Analitos a buscar</label>
+              <textarea
+                id="ma-source"
+                class="excel-textarea"
+                rows="8"
+                placeholder="Pegá la columna de nombres de analitos..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="ma-target">Columna 2: Listado de referencia (equivalentes)</label>
+              <textarea
+                id="ma-target"
+                class="excel-textarea"
+                rows="8"
+                placeholder="Pegá la columna con los nombres de referencia..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+          </div>
+
+          <div id="ma-combined-inputs" hidden>
+            <label class="field-label" for="ma-combined">Pegar 2 columnas juntas desde Excel (Col 1: Origen, Col 2: Referencia)</label>
+            <textarea
+              id="ma-combined"
+              class="excel-textarea"
+              rows="8"
+              placeholder="Pegá las 2 columnas copiadas desde Excel..."
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <div class="threshold-row">
+            <label class="field-label" for="ma-threshold">
+              Umbral mínimo de similitud automática: <strong id="ma-threshold-value">70%</strong>
+            </label>
+            <input type="range" id="ma-threshold" min="30" max="100" step="1" value="70" />
+          </div>
+
+          <div class="options-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" id="ma-has-header" />
+              <span>Primera fila es encabezado</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="ma-ignore-case" checked />
+              <span>Ignorar mayúsculas</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="ma-ignore-accents" checked />
+              <span>Ignorar acentos</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="ma-ignore-punct" checked />
+              <span>Ignorar signos (-, /, paréntesis)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="ma-unique-targets" />
+              <span>Evitar equivalentes repetidos (1 a 1)</span>
+            </label>
+          </div>
+
+          <div class="action-bar">
+            <button id="ma-run-btn" class="btn btn-primary" type="button">Vincular analitos</button>
+            <span id="ma-error" class="error-text" hidden></span>
+          </div>
+        </div>
+
+        <div id="ma-results" class="results-section" hidden>
+          <div class="stats-row" id="ma-stats"></div>
+
+          <div class="card table-card">
+            <div class="results-toolbar">
+              <div class="filter-pills" id="ma-filters">
+                <button class="pill active" data-filter="all" type="button">Todos</button>
+                <button class="pill" data-filter="exact" type="button">Exactas</button>
+                <button class="pill" data-filter="fuzzy" type="button">Aproximadas</button>
+                <button class="pill" data-filter="unmatched" type="button">Sin coincidencia</button>
+              </div>
+
+              <div class="copy-controls">
+                <label class="checkbox-label compact">
+                  <input type="checkbox" id="ma-copy-headers" checked />
+                  <span>Con encabezados</span>
+                </label>
+                <button id="ma-copy-only-target-btn" class="btn btn-secondary" type="button" title="Copia solo la columna de equivalentes para pegar al lado en Excel">
+                  Copiar solo equivalentes
+                </button>
+                <button id="ma-copy-btn" class="btn btn-success" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  Copiar resultados al portapapeles
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="data-table" id="ma-table">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
