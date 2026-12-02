@@ -15,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
-    title="Excel Tools",
+    title="fq-import-tools",
     description="Conjunto modular de herramientas para trabajar con datos pegados desde Excel.",
     version="0.1.0",
 )

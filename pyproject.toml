@@ -1,5 +1,5 @@
 [project]
-name = "excel-tools"
+name = "fq-import-tools"
 version = "0.1.0"
 description = "Conjunto modular de herramientas web locales para trabajar con datos pegados desde Excel."
 readme = "README.md"

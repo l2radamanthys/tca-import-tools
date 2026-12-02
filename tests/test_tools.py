@@ -127,4 +127,4 @@ def test_match_analytes_combined_mode_and_unique_targets():
 def test_index_html_served():
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "Excel Tools" in resp.text
+    assert "fq-import-tools" in resp.text
