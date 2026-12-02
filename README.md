@@ -1,0 +1,66 @@
+# Excel Tools
+
+Suite web local en Python (FastAPI) para agilizar tareas repetitivas con datos pegados desde Excel.
+
+## Herramientas incluidas
+
+1. **Comparar Columnas**: Pegá 2 o más columnas desde Excel y verificá fila por fila si todas las celdas coinciden, con opciones para ignorar mayúsculas, acentos, espacios, formatos numéricos (`1,5` = `1.50`) y celdas vacías.
+2. **Vincular Analitos**: Empareja una lista de nombres de analitos contra un listado de referencia usando similitud aproximada (`rapidfuzz`), umbral ajustable, prevención opcional de duplicados (1 a 1) y corrección manual por fila.
+
+Todas las herramientas incluyen un botón **Copiar resultados al portapapeles** en formato tabular (TSV) listo para pegar directo en Excel con `Ctrl+V`.
+
+## Requisitos
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/)
+- `make` (opcional, para los atajos del `Makefile`)
+
+## Uso rápido
+
+```bash
+# Instalar dependencias
+make install
+
+# Iniciar el servidor local
+make run
+```
+
+Luego abrí `http://127.0.0.1:8000` en tu navegador. Podés cambiar el puerto con:
+
+```bash
+make run PORT=8080
+```
+
+## Pruebas
+
+```bash
+make test
+```
+
+## Estructura del proyecto
+
+```text
+.
+├── Makefile
+├── pyproject.toml
+├── app/
+│   ├── main.py                  # Entrada FastAPI y registro de herramientas
+│   ├── core/
+│   │   ├── parsing.py           # Parseo TSV de Excel y normalización de texto/números
+│   │   └── registry.py          # Registro modular de herramientas
+│   ├── tools/
+│   │   ├── compare_columns.py   # Herramienta 1: Comparar columnas fila por fila
+│   │   └── match_analytes.py    # Herramienta 2: Vincular analitos (fuzzy + manual)
+│   └── static/
+│       ├── index.html
+│       ├── styles.css
+│       └── app.js               # Interfaz web y copia TSV al portapapeles
+└── tests/
+    └── test_tools.py
+```
+
+## Cómo agregar nuevas herramientas a futuro
+
+1. Creá un nuevo archivo en `app/tools/mi_herramienta.py` con un `APIRouter` y registralo usando `registry.register(ToolMetadata(...), router)`.
+2. Importá el módulo en `app/main.py` para que se registre automáticamente.
+3. Agregá el botón en la barra lateral y el panel en `app/static/index.html`, y su lógica en `app/static/app.js` reutilizando `copyTableToExcel`.
