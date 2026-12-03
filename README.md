@@ -25,7 +25,7 @@ make install
 make run
 ```
 
-Luego abrí `http://127.0.0.1:8000` en tu navegador. Podés cambiar el puerto con:
+Luego abrí `http://127.0.0.1:5001` en tu navegador. Podés cambiar el puerto con:
 
 ```bash
 make run PORT=8080
