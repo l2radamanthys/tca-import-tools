@@ -7,6 +7,7 @@ from fastapi import APIRouter
 @dataclass(frozen=True)
 class ToolMetadata:
     id: str
+    path: str
     name: str
     short_description: str
     icon: str

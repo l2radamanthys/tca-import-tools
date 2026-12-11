@@ -8,8 +8,12 @@ client = TestClient(app)
 def test_list_tools():
     resp = client.get("/api/tools")
     assert resp.status_code == 200
-    ids = {t["id"] for t in resp.json()["tools"]}
-    assert {"compare-columns", "match-analytes"}.issubset(ids)
+    tools = resp.json()["tools"]
+    by_id = {t["id"]: t for t in tools}
+    assert {"compare-columns", "match-analytes", "order-analytes"}.issubset(by_id.keys())
+    assert by_id["compare-columns"]["path"] == "/comparar-columnas"
+    assert by_id["match-analytes"]["path"] == "/vincular-analitos"
+    assert by_id["order-analytes"]["path"] == "/ordenar-analitos"
 
 
 def test_compare_columns_multi_column_and_options():
@@ -124,7 +128,172 @@ def test_match_analytes_combined_mode_and_unique_targets():
     assert body["rows"][1]["matched_target"] != "Glucosa"
 
 
-def test_index_html_served():
-    resp = client.get("/")
+def test_order_analytes_reorders_rows_and_preserves_values():
+    order_text = "\n".join(
+        [
+            "Analito",
+            "Glucosa",
+            "Ácido úrico",
+            "Vitamina B12",
+            "Creatinina",
+        ]
+    )
+    data_text = "\n".join(
+        [
+            "Analito\tValor\tUnidad",
+            "Glucosa\t92\tmg/dL",
+            "Creatinina\t0,95\tmg/dL",
+            "Analito Extra\t12\tU/L",
+            "Acido urico\t5,4\tmg/dL",
+            "Vit. B12\t410\tpg/mL",
+        ]
+    )
+    resp = client.post(
+        "/api/tools/order-analytes/run",
+        json={
+            "order_text": order_text,
+            "data_text": data_text,
+            "has_header": True,
+            "threshold": 65,
+        },
+    )
     assert resp.status_code == 200
-    assert "fq-import-tools" in resp.text
+    body = resp.json()
+    assert body["headers"] == ["Analito", "Valor", "Unidad"]
+
+    rows = body["rows"]
+    # Expected final order: Glucosa, Acido urico, Vit. B12, Creatinina, Analito Extra
+    assert [r["cells"] for r in rows] == [
+        ["Glucosa", "92", "mg/dL"],
+        ["Acido urico", "5,4", "mg/dL"],
+        ["Vit. B12", "410", "pg/mL"],
+        ["Creatinina", "0,95", "mg/dL"],
+        ["Analito Extra", "12", "U/L"],
+    ]
+    assert rows[0]["order_status"] == "SIN CAMBIO"
+    assert rows[0]["moved"] is False
+    assert rows[1]["order_status"] == "ORDENADA"
+    assert rows[1]["moved"] is True
+    assert rows[1]["original_position"] == 4
+    assert rows[1]["new_position"] == 2
+    assert rows[2]["order_status"] == "ORDENADA"
+    assert rows[3]["order_status"] == "ORDENADA"
+    assert rows[4]["order_status"] == "SIN COINCIDENCIA"
+    assert body["summary"]["moved_rows"] == 3
+    assert body["summary"]["unchanged_rows"] == 1
+    assert body["summary"]["unmatched_rows"] == 1
+
+
+def test_order_analytes_validation_and_unique_targets():
+    resp_empty_order = client.post(
+        "/api/tools/order-analytes/run",
+        json={"order_text": "", "data_text": "Glucosa\t90"},
+    )
+    assert resp_empty_order.status_code == 400
+
+    resp_empty_data = client.post(
+        "/api/tools/order-analytes/run",
+        json={"order_text": "Glucosa", "data_text": ""},
+    )
+    assert resp_empty_data.status_code == 400
+
+    resp_unique = client.post(
+        "/api/tools/order-analytes/run",
+        json={
+            "order_text": "Glucosa\nCreatinina",
+            "data_text": "Glucosa basal\t100\nGlucosa\t90",
+            "threshold": 60,
+            "unique_targets": True,
+        },
+    )
+    assert resp_unique.status_code == 200
+    rows = resp_unique.json()["rows"]
+    # Exact match "Glucosa" takes row 1, missing "Creatinina" leaves row 2 empty, "Glucosa basal" goes to row 3
+    assert rows[0]["cells"] == ["Glucosa", "90"]
+    assert rows[0]["matched_order_item"] == "Glucosa"
+    assert rows[1]["cells"] == ["", ""]
+    assert rows[1]["order_status"] == "FALTANTE"
+    assert rows[1]["matched_order_item"] == "Creatinina"
+    assert rows[2]["cells"] == ["Glucosa basal", "100"]
+    assert rows[2]["order_status"] == "SIN COINCIDENCIA"
+
+    resp_compact = client.post(
+        "/api/tools/order-analytes/run",
+        json={
+            "order_text": "Glucosa\nCreatinina",
+            "data_text": "Glucosa basal\t100\nGlucosa\t90",
+            "threshold": 60,
+            "unique_targets": True,
+            "keep_missing_slots": False,
+        },
+    )
+    assert resp_compact.status_code == 200
+    compact_rows = resp_compact.json()["rows"]
+    assert compact_rows[0]["cells"] == ["Glucosa", "90"]
+    assert compact_rows[1]["cells"] == ["Glucosa basal", "100"]
+
+
+def test_order_analytes_missing_slots_preserve_excel_row_alignment():
+    order_items = [
+        "Alcalinidad",
+        "Amonio",
+        "Conductividad a 25°C",
+        "pH a 25°C",
+        "Solidos Totales Disueltos",
+        "Cloruros",
+        "Nitritos",
+        "Nitratos",
+        "Oxígeno Disuelto ",
+        "Sulfatos",
+        "Fluoruros",
+        "Temperatura",
+    ]
+    # Second table is shorter (missing "Cloruros") and scrambled, with a value column
+    data_items = [item for item in order_items if item != "Cloruros"][::-1]
+    data_text = "\n".join(f"{name}\t{idx + 1}" for idx, name in enumerate(data_items))
+
+    resp = client.post(
+        "/api/tools/order-analytes/run",
+        json={
+            "order_text": "\n".join(order_items),
+            "data_text": data_text,
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    rows = body["rows"]
+
+    # Output must have exact same length as order_items (12 rows) with an empty row at Cloruros (index 5)
+    assert len(rows) == len(order_items)
+    assert body["summary"]["missing_rows"] == 1
+
+    for idx, expected_name in enumerate(order_items):
+        if expected_name == "Cloruros":
+            assert rows[idx]["order_status"] == "FALTANTE"
+            assert rows[idx]["matched_order_item"] == "Cloruros"
+            assert rows[idx]["cells"] == ["", ""]
+        else:
+            assert rows[idx]["cells"][0] == expected_name
+            assert rows[idx]["cells"][1] != ""
+
+
+def test_index_html_served():
+    for path in ("/", "/comparar-columnas", "/vincular-analitos", "/ordenar-analitos"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        assert resp.headers.get("cache-control") == "no-cache"
+        assert "fq-import-tools" in resp.text
+        assert "tool-order-analytes" in resp.text
+        assert "help-collapsible" in resp.text
+        for input_id in ("cc-input", "ma-source", "ma-target", "ma-combined", "oa-order", "oa-data"):
+            assert f'data-clear-target="{input_id}"' in resp.text
+        assert 'data-set-theme="light"' in resp.text
+        assert 'data-set-theme="dark"' in resp.text
+
+    css_resp = client.get("/static/styles.css")
+    assert css_resp.status_code == 200
+    assert '[data-theme="dark"]' in css_resp.text
+
+    js_resp = client.get("/static/app.js")
+    assert js_resp.status_code == 200
+    assert js_resp.headers.get("cache-control") == "no-cache"

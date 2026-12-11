@@ -4,7 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>fq-import-tools — Utilidades de Datos</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("fq-theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (_) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=0.6.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -25,24 +37,48 @@
 
       <nav class="nav-section">
         <div class="nav-label">Herramientas</div>
-        <button class="nav-item active" data-tool="compare-columns">
+        <a class="nav-item active" href="/comparar-columnas" data-tool="compare-columns">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="18" rx="1.5" />
             <rect x="14" y="3" width="7" height="18" rx="1.5" />
           </svg>
           <span>Comparar Columnas</span>
-        </button>
+        </a>
 
-        <button class="nav-item" data-tool="match-analytes">
+        <a class="nav-item" href="/vincular-analitos" data-tool="match-analytes">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
           </svg>
           <span>Vincular Analitos</span>
-        </button>
+        </a>
+
+        <a class="nav-item" href="/ordenar-analitos" data-tool="order-analytes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h13M3 12h9M3 18h5" />
+            <path d="M18 6v12m0 0-3-3m3 3 3-3" />
+          </svg>
+          <span>Ordenar Analitos</span>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
+        <div class="theme-switcher" role="group" aria-label="Tema de color">
+          <button class="theme-option" data-set-theme="light" type="button" title="Activar modo claro">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <span>Claro</span>
+          </button>
+          <button class="theme-option" data-set-theme="dark" type="button" title="Activar modo oscuro">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span>Oscuro</span>
+          </button>
+        </div>
+
         <div class="tip-box">
           <strong>Tip Excel:</strong> Copiá celdas con <kbd>Ctrl+C</kbd> y pegalas directo acá. Al copiar resultados, pegalos en Excel con <kbd>Ctrl+V</kbd>.
         </div>
@@ -60,12 +96,19 @@
           </div>
           <div class="header-actions">
             <button id="cc-sample-btn" class="btn btn-secondary" type="button">Cargar ejemplo</button>
-            <button id="cc-clear-btn" class="btn btn-ghost" type="button">Limpiar</button>
+            <button id="cc-clear-btn" class="btn btn-ghost" type="button">Limpiar todo</button>
           </div>
         </header>
 
         <div class="card">
-          <label class="field-label" for="cc-input">Datos pegados desde Excel (separados por tabulación)</label>
+          <div class="field-header">
+            <label class="field-label" for="cc-input">Datos pegados desde Excel (separados por tabulación)</label>
+            <div class="field-actions">
+              <button class="btn btn-xs btn-clear-input" data-clear-target="cc-input" type="button" title="Limpiar este campo">
+                Limpiar
+              </button>
+            </div>
+          </div>
           <textarea
             id="cc-input"
             class="excel-textarea"
@@ -152,7 +195,7 @@
           </div>
           <div class="header-actions">
             <button id="ma-sample-btn" class="btn btn-secondary" type="button">Cargar ejemplo</button>
-            <button id="ma-clear-btn" class="btn btn-ghost" type="button">Limpiar</button>
+            <button id="ma-clear-btn" class="btn btn-ghost" type="button">Limpiar todo</button>
           </div>
         </header>
 
@@ -164,7 +207,14 @@
 
           <div id="ma-separate-inputs" class="two-col-inputs">
             <div>
-              <label class="field-label" for="ma-source">Columna 1: Analitos a buscar</label>
+              <div class="field-header">
+                <label class="field-label" for="ma-source">Columna 1: Analitos a buscar</label>
+                <div class="field-actions">
+                  <button class="btn btn-xs btn-clear-input" data-clear-target="ma-source" type="button" title="Limpiar columna 1">
+                    Limpiar
+                  </button>
+                </div>
+              </div>
               <textarea
                 id="ma-source"
                 class="excel-textarea"
@@ -174,7 +224,14 @@
               ></textarea>
             </div>
             <div>
-              <label class="field-label" for="ma-target">Columna 2: Listado de referencia (equivalentes)</label>
+              <div class="field-header">
+                <label class="field-label" for="ma-target">Columna 2: Listado de referencia (equivalentes)</label>
+                <div class="field-actions">
+                  <button class="btn btn-xs btn-clear-input" data-clear-target="ma-target" type="button" title="Limpiar columna 2">
+                    Limpiar
+                  </button>
+                </div>
+              </div>
               <textarea
                 id="ma-target"
                 class="excel-textarea"
@@ -186,7 +243,14 @@
           </div>
 
           <div id="ma-combined-inputs" hidden>
-            <label class="field-label" for="ma-combined">Pegar 2 columnas juntas desde Excel (Col 1: Origen, Col 2: Referencia)</label>
+            <div class="field-header">
+              <label class="field-label" for="ma-combined">Pegar 2 columnas juntas desde Excel (Col 1: Origen, Col 2: Referencia)</label>
+              <div class="field-actions">
+                <button class="btn btn-xs btn-clear-input" data-clear-target="ma-combined" type="button" title="Limpiar este campo">
+                  Limpiar
+                </button>
+              </div>
+            </div>
             <textarea
               id="ma-combined"
               class="excel-textarea"
@@ -271,12 +335,186 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== TOOL 3: ORDER ANALYTES ==================== -->
+      <section id="tool-order-analytes" class="tool-panel">
+        <header class="tool-header">
+          <div>
+            <h1>Ordenar Analitos</h1>
+            <p class="subtitle">Ordená las filas de una tabla de Excel siguiendo el orden de una columna de analitos de referencia.</p>
+          </div>
+          <div class="header-actions">
+            <button id="oa-sample-btn" class="btn btn-secondary" type="button">Cargar ejemplo</button>
+            <button id="oa-clear-btn" class="btn btn-ghost" type="button">Limpiar todo</button>
+          </div>
+        </header>
+
+        <details class="help-collapsible">
+          <summary>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>¿Cómo funciona esta herramienta?</span>
+          </summary>
+          <div class="help-body">
+            <p>
+              Esta herramienta reordena las filas de una tabla copiada desde Excel para que sigan el mismo orden que una lista de analitos de referencia.
+            </p>
+            <ol>
+              <li>
+                <strong>Columna de orden deseado:</strong> Pegá la columna con los analitos en el orden exacto en que querés obtener el resultado.
+              </li>
+              <li>
+                <strong>Tabla a ordenar:</strong> Pegá todas las columnas de tu tabla desde Excel. La <strong>primera columna</strong> se compara contra la lista de orden deseado y el resto de las columnas (valores) se mantienen intactas acompañando a cada fila.
+              </li>
+              <li>
+                <strong>Distintos tamaños / analitos faltantes:</strong> Si en la tabla a ordenar falta algún analito de la columna de orden deseado, se deja automáticamente una <strong>fila vacía</strong> en esa posición (estado <em>FALTANTE</em>) para que todas las demás filas sigan coincidiendo fila a fila al pegar en Excel. Si sobran filas que no existen en el orden deseado, se ubican al final.
+              </li>
+              <li>
+                <strong>Resultado y copia a Excel:</strong> Las columnas informativas (movimiento, coincidencia y estado) son solo de referencia visual y <strong>no se copian</strong>: al copiar el resultado obtenés únicamente la tabla original ordenada (con los huecos vacíos donde falten analitos). También podés copiar cualquiera de las dos entradas directo a Excel.
+              </li>
+            </ol>
+          </div>
+        </details>
+
+        <div class="card">
+          <div class="two-col-inputs">
+            <div>
+              <div class="field-header">
+                <label class="field-label" for="oa-order">1. Analitos en orden deseado (1 columna)</label>
+                <div class="field-actions">
+                  <button class="btn btn-xs btn-clear-input" data-clear-target="oa-order" type="button" title="Limpiar columna de orden deseado">
+                    Limpiar
+                  </button>
+                  <button id="oa-copy-order-btn" class="btn btn-secondary btn-xs" type="button" title="Copiar esta columna al portapapeles para pegar en Excel">
+                    Copiar a Excel
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="oa-order"
+                class="excel-textarea"
+                rows="8"
+                placeholder="Pegá la columna con los analitos en el orden deseado..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+
+            <div>
+              <div class="field-header">
+                <label class="field-label" for="oa-data">2. Tabla a ordenar (1ª col: analito, resto: valores)</label>
+                <div class="field-actions">
+                  <button class="btn btn-xs btn-clear-input" data-clear-target="oa-data" type="button" title="Limpiar tabla a ordenar">
+                    Limpiar
+                  </button>
+                  <button id="oa-copy-data-btn" class="btn btn-secondary btn-xs" type="button" title="Copiar esta tabla al portapapeles para pegar en Excel">
+                    Copiar a Excel
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="oa-data"
+                class="excel-textarea"
+                rows="8"
+                placeholder="Pegá las columnas desde Excel (la primera columna se usa para comparar y el resto son valores)..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="threshold-row">
+            <label class="field-label" for="oa-threshold">
+              Umbral mínimo de similitud automática: <strong id="oa-threshold-value">85%</strong>
+            </label>
+            <input type="range" id="oa-threshold" min="30" max="100" step="1" value="85" />
+          </div>
+
+          <div class="options-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-keep-missing" checked />
+              <span>Dejar fila vacía si falta un analito (alinear fila a fila)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-include-unmatched" checked />
+              <span>Incluir sobrantes sin coincidencia al final</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-has-header" />
+              <span>Primera fila es encabezado</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-ignore-case" checked />
+              <span>Ignorar mayúsculas</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-ignore-accents" checked />
+              <span>Ignorar acentos</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-ignore-punct" checked />
+              <span>Ignorar signos (-, /, paréntesis)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="oa-unique-targets" checked />
+              <span>Evitar equivalentes repetidos (1 a 1)</span>
+            </label>
+          </div>
+
+          <div class="action-bar">
+            <button id="oa-run-btn" class="btn btn-primary" type="button">Ordenar filas</button>
+            <span id="oa-error" class="error-text" hidden></span>
+          </div>
+        </div>
+
+        <div id="oa-results" class="results-section" hidden>
+          <div class="stats-row" id="oa-stats"></div>
+
+          <div class="card table-card">
+            <div class="results-toolbar">
+              <div class="filter-pills" id="oa-filters">
+                <button class="pill active" data-filter="all" type="button">Todas</button>
+                <button class="pill" data-filter="moved" type="button">Ordenadas</button>
+                <button class="pill" data-filter="unchanged" type="button">Sin cambio</button>
+                <button class="pill" data-filter="missing" type="button">Faltantes</button>
+                <button class="pill" data-filter="unmatched" type="button">Sin coincidencia</button>
+              </div>
+
+              <div class="copy-controls">
+                <label class="checkbox-label compact">
+                  <input type="checkbox" id="oa-copy-headers" checked />
+                  <span>Con encabezados</span>
+                </label>
+                <button id="oa-copy-btn" class="btn btn-success" type="button" title="Copia únicamente la tabla original ordenada, sin las columnas informativas">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  Copiar resultados al portapapeles
+                </button>
+              </div>
+            </div>
+
+            <div class="info-banner">
+              Las columnas sombreadas a la izquierda son <strong>solo informativas</strong> y no se incluyen ni se seleccionan al copiar el resultado a Excel.
+            </div>
+
+            <div class="table-wrapper">
+              <table class="data-table" id="oa-table">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <!-- Toast notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=0.6.0"></script>
 </body>
 </html>

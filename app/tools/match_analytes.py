@@ -266,6 +266,7 @@ def run_match_analytes(req: MatchAnalytesRequest) -> MatchAnalytesResponse:
 registry.register(
     ToolMetadata(
         id="match-analytes",
+        path="/vincular-analitos",
         name="Vincular Analitos",
         short_description="Vincula nombres de analitos con su equivalente mediante búsqueda aproximada y ajuste manual.",
         icon="link",

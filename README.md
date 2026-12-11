@@ -4,8 +4,9 @@ Suite web local en Python (FastAPI) para agilizar tareas repetitivas con datos p
 
 ## Herramientas incluidas
 
-1. **Comparar Columnas**: Pegá 2 o más columnas desde Excel y verificá fila por fila si todas las celdas coinciden, con opciones para ignorar mayúsculas, acentos, espacios, formatos numéricos (`1,5` = `1.50`) y celdas vacías.
-2. **Vincular Analitos**: Empareja una lista de nombres de analitos contra un listado de referencia usando similitud aproximada (`rapidfuzz`), umbral ajustable, prevención opcional de duplicados (1 a 1) y corrección manual por fila.
+1. **Comparar Columnas** (`/comparar-columnas`): Pegá 2 o más columnas desde Excel y verificá fila por fila si todas las celdas coinciden, con opciones para ignorar mayúsculas, acentos, espacios, formatos numéricos (`1,5` = `1.50`) y celdas vacías.
+2. **Vincular Analitos** (`/vincular-analitos`): Empareja una lista de nombres de analitos contra un listado de referencia usando similitud aproximada (`rapidfuzz`), umbral ajustable, prevención opcional de duplicados (1 a 1) y corrección manual por fila.
+3. **Ordenar Analitos** (`/ordenar-analitos`): Reordena las filas de una tabla pegada desde Excel usando el orden de una columna de analitos de referencia, mostrando de forma informativa qué filas se movieron (sin incluir ese dato al copiar el resultado ordenado a Excel).
 
 Todas las herramientas incluyen un botón **Copiar resultados al portapapeles** en formato tabular (TSV) listo para pegar directo en Excel con `Ctrl+V`.
 
@@ -50,7 +51,8 @@ make test
 │   │   └── registry.py          # Registro modular de herramientas
 │   ├── tools/
 │   │   ├── compare_columns.py   # Herramienta 1: Comparar columnas fila por fila
-│   │   └── match_analytes.py    # Herramienta 2: Vincular analitos (fuzzy + manual)
+│   │   ├── match_analytes.py    # Herramienta 2: Vincular analitos (fuzzy + manual)
+│   │   └── order_analytes.py    # Herramienta 3: Ordenar filas según columna de analitos
 │   └── static/
 │       ├── index.html
 │       ├── styles.css
@@ -61,6 +63,6 @@ make test
 
 ## Cómo agregar nuevas herramientas a futuro
 
-1. Creá un nuevo archivo en `app/tools/mi_herramienta.py` con un `APIRouter` y registralo usando `registry.register(ToolMetadata(...), router)`.
-2. Importá el módulo en `app/main.py` para que se registre automáticamente.
-3. Agregá el botón en la barra lateral y el panel en `app/static/index.html`, y su lógica en `app/static/app.js` reutilizando `copyTableToExcel`.
+1. Creá un nuevo archivo en `app/tools/mi_herramienta.py` con un `APIRouter` y registralo usando `registry.register(ToolMetadata(..., path="/mi-herramienta"), router)`.
+2. Importá el módulo en `app/main.py` para que se registre automáticamente su API y su ruta web `/mi-herramienta`.
+3. Agregá el enlace `<a class="nav-item" href="/mi-herramienta" data-tool="mi-herramienta">` en la barra lateral y el panel en `app/static/index.html`, y su lógica en `app/static/app.js` reutilizando `copyTableToExcel`.

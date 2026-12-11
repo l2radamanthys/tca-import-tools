@@ -54,17 +54,122 @@
       .replace(/"/g, "&quot;");
   }
 
-  // ==================== NAVIGATION ====================
-
-  document.querySelectorAll(".nav-item").forEach((btn) => {
+  document.querySelectorAll("[data-clear-target]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const targetId = btn.dataset.tool;
-      document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".tool-panel").forEach((panel) => {
-        panel.classList.toggle("active", panel.id === `tool-${targetId}`);
-      });
+      const target = document.getElementById(btn.dataset.clearTarget);
+      if (!target) return;
+      target.value = "";
+      const cardError = target.closest(".card")?.querySelector(".error-text");
+      if (cardError) {
+        cardError.hidden = true;
+      }
+      target.focus();
     });
   });
+
+  // ==================== THEME SWITCHER ====================
+
+  const themeButtons = Array.from(document.querySelectorAll("[data-set-theme]"));
+
+  function applyTheme(theme, { persist = false } = {}) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = resolved;
+    themeButtons.forEach((btn) => {
+      const isActive = btn.dataset.setTheme === resolved;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    });
+    if (persist) {
+      try {
+        localStorage.setItem("fq-theme", resolved);
+      } catch (_) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+  }
+
+  themeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.setTheme, { persist: true });
+    });
+  });
+
+  applyTheme(document.documentElement.dataset.theme || "light", { persist: false });
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+      try {
+        if (!localStorage.getItem("fq-theme")) {
+          applyTheme(e.matches ? "dark" : "light", { persist: false });
+        }
+      } catch (_) {
+        applyTheme(e.matches ? "dark" : "light", { persist: false });
+      }
+    });
+  }
+
+  // ==================== NAVIGATION & URL ROUTING ====================
+
+  const navLinks = Array.from(document.querySelectorAll(".nav-item"));
+
+  function normalizePath(pathname) {
+    const clean = (pathname || "/").replace(/\/+$/, "");
+    return clean === "" ? "/" : clean;
+  }
+
+  function activateTool(toolId, { historyMode = "none" } = {}) {
+    const activeLink = navLinks.find((link) => link.dataset.tool === toolId) || navLinks[0];
+    if (!activeLink) return;
+
+    const resolvedId = activeLink.dataset.tool;
+    const targetPath = normalizePath(activeLink.getAttribute("href"));
+    const labelEl = activeLink.querySelector("span");
+    const toolLabel = labelEl ? labelEl.textContent.trim() : "";
+
+    navLinks.forEach((link) => link.classList.toggle("active", link === activeLink));
+    document.querySelectorAll(".tool-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `tool-${resolvedId}`);
+    });
+
+    if (toolLabel) {
+      document.title = `${toolLabel} — fq-import-tools`;
+    }
+
+    const currentPath = normalizePath(window.location.pathname);
+    if (historyMode === "push" && currentPath !== targetPath) {
+      window.history.pushState({ toolId: resolvedId }, "", targetPath);
+    } else if (historyMode === "replace" && currentPath !== targetPath) {
+      window.history.replaceState({ toolId: resolvedId }, "", targetPath);
+    }
+  }
+
+  function syncToolFromLocation({ replaceIfRoot = false } = {}) {
+    const currentPath = normalizePath(window.location.pathname);
+    const matchedLink = navLinks.find((link) => normalizePath(link.getAttribute("href")) === currentPath);
+    if (matchedLink) {
+      activateTool(matchedLink.dataset.tool, { historyMode: "none" });
+    } else if (navLinks.length > 0) {
+      activateTool(navLinks[0].dataset.tool, {
+        historyMode: replaceIfRoot ? "replace" : "none",
+      });
+    }
+  }
+
+  navLinks.forEach((link) => {
+    link.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      activateTool(link.dataset.tool, { historyMode: "push" });
+    });
+  });
+
+  window.addEventListener("popstate", () => {
+    syncToolFromLocation({ replaceIfRoot: false });
+  });
+
+  syncToolFromLocation({ replaceIfRoot: true });
 
   // ==================== TOOL 1: COMPARE COLUMNS ====================
 
@@ -546,5 +651,247 @@
       tsvRows.push([row.effectiveTarget]);
     });
     copyTableToExcel(tsvRows, "Columna de equivalentes");
+  });
+
+  // ==================== TOOL 3: ORDER ANALYTES ====================
+
+  const oaState = {
+    data: null,
+    filter: "all",
+  };
+
+  const oaOrder = document.getElementById("oa-order");
+  const oaData = document.getElementById("oa-data");
+  const oaThreshold = document.getElementById("oa-threshold");
+  const oaThresholdValue = document.getElementById("oa-threshold-value");
+  const oaError = document.getElementById("oa-error");
+  const oaResults = document.getElementById("oa-results");
+
+  oaThreshold.addEventListener("input", () => {
+    oaThresholdValue.textContent = `${oaThreshold.value}%`;
+  });
+
+  function parseTextareaForExcelCopy(rawText, singleColumn = false) {
+    const normalized = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const lines = normalized.split("\n");
+    while (lines.length > 0 && lines[lines.length - 1] === "") {
+      lines.pop();
+    }
+    if (lines.length === 0) return [];
+    if (singleColumn) {
+      return lines.map((line) => [line]);
+    }
+    return lines.map((line) => line.split("\t"));
+  }
+
+  document.getElementById("oa-copy-order-btn").addEventListener("click", () => {
+    const rows = parseTextareaForExcelCopy(oaOrder.value, true);
+    if (rows.length === 0) {
+      showToast("No hay datos para copiar en la columna de orden deseado.");
+      return;
+    }
+    copyTableToExcel(rows, "Columna de orden deseado");
+  });
+
+  document.getElementById("oa-copy-data-btn").addEventListener("click", () => {
+    const rows = parseTextareaForExcelCopy(oaData.value, false);
+    if (rows.length === 0) {
+      showToast("No hay datos para copiar en la tabla a ordenar.");
+      return;
+    }
+    copyTableToExcel(rows, "Tabla de entrada");
+  });
+
+  document.getElementById("oa-sample-btn").addEventListener("click", () => {
+    oaOrder.value = [
+      "Analito",
+      "Glucosa",
+      "Ácido úrico",
+      "Cloruros",
+      "Colesterol HDL",
+      "Creatinina",
+      "Vitamina B12",
+      "Ferritina",
+    ].join("\n");
+
+    oaData.value = [
+      "Analito\tResultado\tUnidad\tRango Ref.",
+      "Glucosa\t92\tmg/dL\t70 - 100",
+      "Creatinina serica\t0,95\tmg/dL\t0,70 - 1,20",
+      "Vit. B12\t410\tpg/mL\t200 - 900",
+      "Acido urico\t5,4\tmg/dL\t3,5 - 7,2",
+      "Analito extra sin orden\t12,3\tU/L\t0 - 40",
+      "HDL-Colesterol\t58\tmg/dL\t> 40",
+      "Ferritina\t85\tng/mL\t30 - 300",
+    ].join("\n");
+
+    document.getElementById("oa-has-header").checked = true;
+    oaError.hidden = true;
+  });
+
+  document.getElementById("oa-clear-btn").addEventListener("click", () => {
+    oaOrder.value = "";
+    oaData.value = "";
+    oaResults.hidden = true;
+    oaError.hidden = true;
+    oaState.data = null;
+  });
+
+  document.getElementById("oa-run-btn").addEventListener("click", async () => {
+    oaError.hidden = true;
+    const payload = {
+      order_text: oaOrder.value,
+      data_text: oaData.value,
+      has_header: document.getElementById("oa-has-header").checked,
+      threshold: Number(oaThreshold.value),
+      ignore_case: document.getElementById("oa-ignore-case").checked,
+      ignore_accents: document.getElementById("oa-ignore-accents").checked,
+      ignore_punctuation: document.getElementById("oa-ignore-punct").checked,
+      unique_targets: document.getElementById("oa-unique-targets").checked,
+      keep_missing_slots: document.getElementById("oa-keep-missing").checked,
+      include_unmatched: document.getElementById("oa-include-unmatched").checked,
+    };
+
+    try {
+      const resp = await fetch("/api/tools/order-analytes/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await resp.json();
+      if (!resp.ok) {
+        oaError.textContent = body.detail || "Error al ordenar las filas.";
+        oaError.hidden = false;
+        return;
+      }
+      oaState.data = body;
+      oaState.filter = "all";
+      document.querySelectorAll("#oa-filters .pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.filter === "all");
+      });
+      renderOrderResults();
+    } catch (err) {
+      oaError.textContent = "Error de conexión con el servidor local.";
+      oaError.hidden = false;
+    }
+  });
+
+  document.querySelectorAll("#oa-filters .pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      oaState.filter = pill.dataset.filter;
+      document.querySelectorAll("#oa-filters .pill").forEach((p) => p.classList.toggle("active", p === pill));
+      renderOrderTable();
+    });
+  });
+
+  function getFilteredOrderRows() {
+    if (!oaState.data) return [];
+    return oaState.data.rows.filter((row) => {
+      if (oaState.filter === "moved") return row.order_status === "ORDENADA";
+      if (oaState.filter === "unchanged") return row.order_status === "SIN CAMBIO";
+      if (oaState.filter === "missing") return row.order_status === "FALTANTE";
+      if (oaState.filter === "unmatched") return row.order_status === "SIN COINCIDENCIA";
+      return true;
+    });
+  }
+
+  function renderOrderResults() {
+    const { summary } = oaState.data;
+    document.getElementById("oa-stats").innerHTML = `
+      <div class="stat-card"><div class="stat-label">Filas salida</div><div class="stat-value">${summary.total_rows}</div></div>
+      <div class="stat-card"><div class="stat-label">Ordenadas (movidas)</div><div class="stat-value info">${summary.moved_rows}</div></div>
+      <div class="stat-card"><div class="stat-label">Sin cambio</div><div class="stat-value ok">${summary.unchanged_rows}</div></div>
+      <div class="stat-card"><div class="stat-label">Faltantes (vacías)</div><div class="stat-value warn">${summary.missing_rows}</div></div>
+      <div class="stat-card"><div class="stat-label">Sin coincidencia</div><div class="stat-value err">${summary.unmatched_rows}</div></div>
+    `;
+    renderOrderTable();
+    oaResults.hidden = false;
+  }
+
+  function renderOrderTable() {
+    const { headers } = oaState.data;
+    const rows = getFilteredOrderRows();
+    const thead = document.querySelector("#oa-table thead");
+    const tbody = document.querySelector("#oa-table tbody");
+
+    thead.innerHTML = `
+      <tr>
+        <th class="info-col" title="Dato informativo, no se copia">Movimiento</th>
+        <th class="info-col" title="Dato informativo, no se copia">Coincidencia</th>
+        <th class="info-col info-col-last" title="Dato informativo, no se copia">Estado</th>
+        ${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}
+      </tr>
+    `;
+
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${headers.length + 3}" class="cell-empty">No hay filas para este filtro.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows
+      .map((row) => {
+        const badgeClass =
+          row.order_status === "ORDENADA"
+            ? "badge-info"
+            : row.order_status === "SIN CAMBIO"
+            ? "badge-ok"
+            : row.order_status === "FALTANTE"
+            ? "badge-warn"
+            : row.order_status === "SIN COINCIDENCIA"
+            ? "badge-err"
+            : "badge-muted";
+
+        let moveHtml = "";
+        if (row.order_status === "ORDENADA") {
+          moveHtml = `<span class="move-tag moved">Fila ${row.original_position} → ${row.new_position}</span>`;
+        } else if (row.order_status === "SIN CAMBIO") {
+          moveHtml = `<span class="move-tag same">Fila ${row.original_position} (igual)</span>`;
+        } else if (row.order_status === "FALTANTE") {
+          moveHtml = `<span class="move-tag missing">— → Fila ${row.new_position} (vacía)</span>`;
+        } else if (row.order_status === "SIN COINCIDENCIA") {
+          moveHtml = `<span class="move-tag unmatched">Fila ${row.original_position} → ${row.new_position} (al final)</span>`;
+        } else {
+          const origLabel = row.original_position !== null ? `Fila ${row.original_position}` : `Fila ${row.new_position}`;
+          moveHtml = `<span class="move-tag same">${origLabel}</span>`;
+        }
+
+        const matchLabel =
+          row.order_status === "FALTANTE"
+            ? `${escapeHtml(row.matched_order_item)} (no encontrado)`
+            : row.matched_order_item
+            ? `${escapeHtml(row.matched_order_item)} (${row.score}%)`
+            : "—";
+
+        const cellsHtml = row.cells
+          .map((cell) => {
+            const isEmpty = cell.trim() === "";
+            return `<td class="${isEmpty ? "cell-empty" : ""}">${isEmpty ? "(vacía)" : escapeHtml(cell)}</td>`;
+          })
+          .join("");
+
+        return `
+          <tr class="${row.order_status === "FALTANTE" ? "row-missing" : ""}">
+            <td class="info-col">${moveHtml}</td>
+            <td class="info-col">${matchLabel}</td>
+            <td class="info-col info-col-last"><span class="badge ${badgeClass}">${escapeHtml(row.order_status)}</span></td>
+            ${cellsHtml}
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  document.getElementById("oa-copy-btn").addEventListener("click", () => {
+    if (!oaState.data) return;
+    const includeHeaders = document.getElementById("oa-copy-headers").checked;
+    const tsvRows = [];
+    if (includeHeaders) {
+      tsvRows.push([...oaState.data.headers]);
+    }
+    // Always copy all ordered output rows (preserving empty placeholder rows for Excel alignment)
+    oaState.data.rows.forEach((row) => {
+      tsvRows.push([...row.cells]);
+    });
+    copyTableToExcel(tsvRows, "Tabla ordenada");
   });
 })();

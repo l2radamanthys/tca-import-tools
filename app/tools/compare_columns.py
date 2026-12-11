@@ -183,6 +183,7 @@ def run_compare_columns(req: CompareColumnsRequest) -> CompareColumnsResponse:
 registry.register(
     ToolMetadata(
         id="compare-columns",
+        path="/comparar-columnas",
         name="Comparar Columnas",
         short_description="Compara fila por fila 2 o más columnas pegadas desde Excel.",
         icon="columns",
