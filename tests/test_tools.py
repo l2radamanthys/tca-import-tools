@@ -282,7 +282,7 @@ def test_index_html_served():
         resp = client.get(path)
         assert resp.status_code == 200
         assert resp.headers.get("cache-control") == "no-cache"
-        assert "fq-import-tools" in resp.text
+        assert "tca-import-tools" in resp.text
         assert "tool-order-analytes" in resp.text
         assert "help-collapsible" in resp.text
         for input_id in ("cc-input", "ma-source", "ma-target", "ma-combined", "oa-order", "oa-data"):

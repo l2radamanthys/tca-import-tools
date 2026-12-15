@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fq-import-tools — Utilidades de Datos</title>
+  <title>tca-import-tools — Utilidades de Datos</title>
   <script>
     (() => {
       try {
-        const saved = localStorage.getItem("fq-theme");
+        const saved = localStorage.getItem("tca-theme");
         const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         const theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
         document.documentElement.dataset.theme = theme;
@@ -16,7 +16,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=0.6.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.6.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -30,7 +30,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">fq-import-tools</div>
+          <div class="brand-title">tca-import-tools</div>
           <div class="brand-subtitle">Suite local de utilidades</div>
         </div>
       </div>
@@ -515,6 +515,6 @@
   <!-- Toast notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/static/app.js?v=0.6.0"></script>
+  <script src="/static/app.js?v=0.6.1"></script>
 </body>
 </html>

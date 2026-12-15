@@ -81,7 +81,7 @@
     });
     if (persist) {
       try {
-        localStorage.setItem("fq-theme", resolved);
+        localStorage.setItem("tca-theme", resolved);
       } catch (_) {
         // Ignore storage errors in restricted contexts
       }
@@ -99,7 +99,7 @@
   if (window.matchMedia) {
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
       try {
-        if (!localStorage.getItem("fq-theme")) {
+        if (!localStorage.getItem("tca-theme")) {
           applyTheme(e.matches ? "dark" : "light", { persist: false });
         }
       } catch (_) {
@@ -132,7 +132,7 @@
     });
 
     if (toolLabel) {
-      document.title = `${toolLabel} — fq-import-tools`;
+      document.title = `${toolLabel} — tca-import-tools`;
     }
 
     const currentPath = normalizePath(window.location.pathname);
