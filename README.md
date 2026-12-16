@@ -26,10 +26,28 @@ make install
 make run
 ```
 
-Luego abrí `http://127.0.0.1:5001` en tu navegador. Podés cambiar el puerto con:
+En Windows (sin `make`):
+
+```bat
+:: Instalar dependencias
+uv sync
+
+:: Iniciar el servidor local
+run.bat
+```
+
+En PowerShell, ejecutalo como `.\run.bat`. Luego abrí `http://127.0.0.1:5001` en tu navegador. Podés cambiar el puerto con:
 
 ```bash
 make run PORT=8080
+```
+
+O en Windows:
+
+```bat
+run.bat 8080
+:: o
+run.bat PORT=8080
 ```
 
 ## Pruebas
@@ -43,6 +61,7 @@ make test
 ```text
 .
 ├── Makefile
+├── run.bat                      # Comando para iniciar el servidor local en Windows
 ├── pyproject.toml
 ├── app/
 │   ├── main.py                  # Entrada FastAPI y registro de herramientas
